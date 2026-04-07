@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Квантовая левитация — модель</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #e8eaef;
+      font-family: "Manrope", system-ui, sans-serif;
+    }
+    #canvas-wrap {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    canvas { display: block; }
+
+    #ui {
+      position: absolute;
+      left: 1.25rem;
+      bottom: 1.25rem;
+      max-width: min(22rem, 92vw);
+      padding: 1.1rem 1.25rem 1.15rem;
+      background: linear-gradient(145deg, rgba(18, 22, 32, 0.92), rgba(10, 12, 18, 0.94));
+      border: 1px solid rgba(120, 180, 255, 0.18);
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      color: #e8ecf4;
+      backdrop-filter: blur(12px);
+    }
+    #ui h1 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.35rem;
+      color: #b8d4ff;
+    }
+    #ui p.hint {
+      font-size: 0.72rem;
+      opacity: 0.7;
+      line-height: 1.35;
+      margin-bottom: 0.9rem;
+    }
+
+    .row { margin-bottom: 0.85rem; }
+    .row:last-child { margin-bottom: 0; }
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.78rem;
+      margin-bottom: 0.35rem;
+      font-weight: 600;
+    }
+    label span.val {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      color: #7eb8ff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: linear-gradient(90deg, #1e3a5f, #2a4a7a);
+      border-radius: 3px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #9cc8ff, #4a8fff);
+      border: 2px solid #0a0c10;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(74, 143, 255, 0.5);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn-row--ideal {
+      margin-bottom: 0.75rem;
+    }
+    button {
+      flex: 1;
+      min-width: 6rem;
+      padding: 0.55rem 0.75rem;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.12s;
+    }
+    button:active { transform: scale(0.97); }
+    #push {
+      background: linear-gradient(145deg, #4a8fff, #2d5fcc);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(45, 95, 204, 0.45);
+    }
+    #push:hover { box-shadow: 0 6px 20px rgba(45, 95, 204, 0.55); }
+    #reset {
+      background: rgba(255, 255, 255, 0.08);
+      color: #c8d4e8;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    #ideal-btn {
+      flex: 1 1 100%;
+      background: rgba(125, 255, 179, 0.12);
+      color: #a8e8c8;
+      border: 1px solid rgba(125, 255, 179, 0.35);
+    }
+    #ideal-btn:hover {
+      background: rgba(125, 255, 179, 0.2);
+    }
+    #ideal-btn.active {
+      background: linear-gradient(145deg, #2a6a4a, #1d4a35);
+      color: #e8fff0;
+      border-color: #7dffb3;
+      box-shadow: 0 0 0 1px rgba(125, 255, 179, 0.4);
+    }
+
+    .status {
+      font-size: 0.7rem;
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: "JetBrains Mono", monospace;
+      line-height: 1.45;
+      color: rgba(200, 215, 235, 0.85);
+    }
+    .status .ok { color: #7dffb3; }
+    .status .warn { color: #ffb86b; }
+    .status .bad { color: #ff7b7b; }
+
+    #badge {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      font-size: 0.65rem;
+      color: rgba(200, 215, 235, 0.45);
+      font-family: "JetBrains Mono", monospace;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap">
+    <div id="badge">Three.js · учебная модель</div>
+    <div id="ui">
+      <h1>Квантовая левитация (YBCO)</h1>
+      <p class="hint">Ползунок задаёт <b>таргетную температуру проводника</b> (к чему стремится система). <b>Фактическая T образца</b> к ней подтягивается и при движении слегка <b>нагревается</b> от «трения» (учебная модель). «Идеальные условия» — как на Плутоне: холод + вакуум, скорость почти не затухает.</p>
+
+      <div class="row">
+        <label>
+          Таргетная температура проводника
+          <span class="val" id="temp-env-display">77 K</span>
+        </label>
+        <input type="range" id="temp-slider" min="4" max="200" value="77" step="1" />
+      </div>
+
+      <div class="row">
+        <label>
+          Температура образца
+          <span class="val" id="temp-sample-display">77 K</span>
+        </label>
+      </div>
+
+      <div class="btn-row btn-row--ideal">
+        <button type="button" id="ideal-btn" title="Очень холодно и вакуум — скорость почти не падает">Идеальные условия (Как на плутоне)</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="push">Толкнуть вдоль рельса</button>
+        <button type="button" id="reset">Сброс</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
